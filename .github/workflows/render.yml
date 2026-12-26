@@ -1,0 +1,51 @@
+name: render
+on:
+  push:
+    branches: [main]
+    paths: ['job.json']
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      name: ${{ steps.p.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'PY'
+          import json,os
+          j=json.load(open('job.json'))
+          items=j['items']; n=min(j.get('chunks',3),len(items))
+          ch=[items[i::n] for i in range(n)]
+          m={'include':[{'idx':i,'items':','.join(map(str,c))} for i,c in enumerate(ch)]}
+          o=open(os.environ['GITHUB_OUTPUT'],'a')
+          o.write('matrix='+json.dumps(m)+'\n'); o.write('name='+j['name']+'\n')
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install bpy pillow numpy
+      - name: render
+        run: |
+          python3 -c "import json;j=json.load(open('job.json'));print(j['samples'],j['res'],j.get('mode','shots'))" > p.txt
+          read S R MODE < p.txt
+          mkdir -p result
+          OUT=$PWD/result python3 nfc_bl.py -- ${{ matrix.items }} $S $R 2>&1 | grep -v Warning | tail -40 | tee result/log.txt
+          rm -f result/*.blend
+      - name: publish
+        run: |
+          git config user.name render-bot; git config user.email bot@example.com
+          B="out/${{ needs.plan.outputs.name }}-${{ matrix.idx }}"
+          git checkout --orphan "$B"; git rm -rf -q . || true
+          git add -f result; git commit -qm "result $B"; git push -f origin "$B"
