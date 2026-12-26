@@ -183,5 +183,5 @@ def spec(n):
      16:[('big','БАНК','проверяет подпись и подтверждает платёж')]}.get(n,[])
 t0=time.time()
 for n in SH:
-    c=shot(n);camset(*c);sc.render.filepath=f'{OUT}/bl_{n}.png';bpy.ops.render.render(write_still=True);overlay(n,spec(n));print('shot',n,round(time.time()-t0),flush=True)
+    c=shot(n);camset(*c);sc.render.filepath=f'{OUT}/bl_{n}.png';bpy.ops.render.render(write_still=True);(None if os.environ.get('NOTXT') else overlay(n,spec(n)));print('shot',n,round(time.time()-t0),flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'/nfc_scene.blend',copy=True)
