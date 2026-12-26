@@ -61,7 +61,11 @@ def build():
         shots.append(dict(s,t0=t0,t1=t1,idx=i))
     # make contiguous: shot k ends where next begins
     for k in range(len(shots)-1):shots[k]['t1']=shots[k+1]['t0']
-    for sh in shots:sh['_cams']=expand(sh)
+    def fix(c):
+        c=list(c)
+        if c[6]>=70:c[6]=55;c[3]=max(c[3]*1.8,.17)
+        return tuple(c)
+    for sh in shots:sh['_cams']=[(fix(a),fix(b)) for a,b in expand(sh)]
     return shots
 def params(s,u):
     p=dict(D)

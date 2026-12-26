@@ -18,10 +18,7 @@ def hud(base,handle,topic,label,value,words=None,act=None,size=(1080,1920),lift=
     for y in range(int(210*k)):sd.line((0,y,W,y),fill=(0,0,0,int(120*(1-y/(210*k)))))
     for y in range(int(420*k)):sd.line((0,H-1-y,W,H-1-y),fill=(0,0,0,int(150*(1-y/(420*k)))))
     im=Image.alpha_composite(im,sh);d=ImageDraw.Draw(im)
-    avatar(d,im,int(80*k),int(80*k),int(34*k))
-    d.text((int(127*k),int(68*k)),handle,font=font(F%'SemiBold',22*k),fill=(255,255,255),anchor='lm')
-    d.text((int(127*k),int(96*k)),topic,font=font(MONO,15*k),fill=(190,196,204),anchor='lm')
-    lf=font(MONO,17*k);vf=font(F%'SemiBold',22*k);gap=int(10*k)
+    lf=font(MONO,23*k);vf=font(F%'SemiBold',30*k);gap=int(10*k)
     lw=d.textlength(label+' ',font=lf);vw=d.textlength(value,font=vf);x=W-int(48*k)-vw-lw
     d.text((x,int(80*k)),label+' ',font=lf,fill=(255,255,255),anchor='lm')
     d.text((x+lw,int(80*k)),value,font=vf,fill=CY,anchor='lm')

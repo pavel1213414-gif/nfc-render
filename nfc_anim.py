@@ -71,8 +71,9 @@ RXT=Matrix.Rotation(TILT,3,'X')
 TERM=emp(None,TCP);TERM.rotation_euler=(TILT,0,0)
 dk=mat((.03,.032,.037,1),.35,.6)
 TB=mat((.03,.032,.037,1),.35,.6,alpha=1.0)
-box(TERM,(.080,.170,.016),(0,0,0),TB,.007)
+TB_=box(TERM,(.080,.170,.016),(0,0,0),TB,.007)
 tscr_w=imgmat(AS+'/scr_pos.png',.85);tscr_o=imgmat(AS+'/scr_pos_ok.png',.9)
+TPL=box(TERM,(.074,.164,.0016),(0,0,-.0015),mat((.05,.052,.058,1),.5,.4),.002)
 TS1=box(TERM,(.070,.118,.0004),(0,-.012,.0083),tscr_w,.002);TS2=box(TERM,(.070,.118,.0004),(0,-.012,.0083),tscr_o,.002)
 TLED=[box(TERM,(.006,.0016,.0006),(-.012+i*.008,.071,.0083),emis((.2,.85,1,1),4),.0003) for i in range(4)]
 tcoil,TP=spiral(TERM,.012,.030,6,.00045,cu,1.0,1.15);tcoil.location=(0,.040,.0);TCOIL=tcoil
@@ -85,6 +86,7 @@ for i in range(0,14):
 # ---------- phone
 PH=emp(None)
 FRAME=box(PH,(.0715,.1495,.0080),(0,0,0),ti,.0095)
+FBARS=[box(PH,(.0012,.1495,.0080),(x,0,0),ti,.0004) for x in(.03515,-.03515)]+[box(PH,(.0715,.0012,.0080),(0,y,0),ti,.0004) for y in(.07415,-.07415)]
 for y in(.073,-.073):box(PH,(.0655,.0007,.0082),(0,y,0),mat((.03,.03,.035,1),.5,.2),.0002)
 box(PH,(.0006,.012,.0035),(-.0358,.04,0),ti,.0002);box(PH,(.0006,.020,.0035),(-.0358,.015,0),ti,.0002);box(PH,(.0006,.020,.0035),(-.0358,-.01,0),ti,.0002);box(PH,(.0006,.028,.0038),(.0358,.03,0),ti,.0002)
 box(PH,(.013,.0012,.003),(0,-.0752,0),mat((.004,.004,.005,1),.6,0),.0005)
@@ -128,7 +130,7 @@ def light(loc,E,sz,col,tgt=(0,0,.04),shape='RECTANGLE',sy=None):
 light((-.7,-.8,.9),90,.5,(1,.9,.8));light((.9,.9,.55),70,.3,(1,.7,.45),sy=.9);light((.6,-.9,.4),18,.6,(.7,.85,1))
 light((2.0,-.5,.5),50,.4,(1,.9,.8),(2.0,.4,.1));light((.42,-.5,.5),45,.4,(1,.9,.8),(.42,0,.02))
 # ---------- camera
-cam=bpy.data.cameras.new('c');CO=bpy.data.objects.new('cam',cam);sc.collection.objects.link(CO);sc.camera=CO;cam.sensor_fit='VERTICAL';cam.sensor_height=24;cam.clip_start=.004;cam.dof.use_dof=True
+cam=bpy.data.cameras.new('c');CO=bpy.data.objects.new('cam',cam);sc.collection.objects.link(CO);sc.camera=CO;cam.sensor_fit='VERTICAL';cam.sensor_height=24;cam.clip_start=.004;cam.dof.use_dof=not os.environ.get('NODOF')
 TGT=emp(None);tc=CO.constraints.new('TRACK_TO');tc.target=TGT;tc.track_axis='TRACK_NEGATIVE_Z';tc.up_axis='UP_Y'
 for o in(TOK,SIG):
     c=o.constraints.new('TRACK_TO');c.target=CO;c.track_axis='TRACK_Z';c.up_axis='UP_Y'
@@ -146,9 +148,11 @@ def apply(p,t,fr):
     for k,o in PS.items():o.hide_render=(k!=int(round(p['scr'])))
     TS1.hide_render=(int(round(p['pscr']))!=0) or p['tshell']<.9;TS2.hide_render=(int(round(p['pscr']))!=1) or p['tshell']<.9
     for l in TLED:l.hide_render=p['tshell']<.9
-    setalpha(TB,p['tshell']);tc_vis=p['tshell']<.99;TCOIL.hide_render=not tc_vis
-    sh=p['shell'];setalpha(BK,sh);xr=sh<.99
+    setalpha(TB,p['tshell']);tc_vis=p['tshell']<.99;TCOIL.hide_render=not tc_vis;TB_.hide_render=p['tshell']<.5;TPL.hide_render=not tc_vis
+    sh=p['shell'];setalpha(BK,sh);xr=sh<.99;BACK.hide_render=sh<.5
     CAMP.hide_render=xr and sh<.9
+    FRAME.hide_render=xr
+    for b_ in FBARS:b_.hide_render=not xr
     for o in INT:o.hide_render=not xr
     for d in DOTS:d.hide_render=not(xr and p['cur']>.02)
     if xr and p['cur']>.02:
@@ -178,7 +182,10 @@ def setcam(c):
     CO.location=(tx+d*math.sin(az)*math.cos(el),ty-d*math.cos(az)*math.cos(el),tz+d*math.sin(el));TGT.location=(tx,ty,tz)
     cam.lens=lens;cam.dof.focus_distance=d;cam.dof.aperture_fstop=1.8 if lens>=85 else (2.6 if lens>=60 else 4.0)
 def draw(shots,sh,u,t,fr,path):
-    p=TL.params(sh,u);c,_=TL.camera(sh,u);apply(p,t,fr);setcam(c);sc.render.filepath=path;bpy.ops.render.render(write_still=True)
+    p=TL.params(sh,u);c,_=TL.camera(sh,u);c=eval(os.environ['CAMOVR']) if os.environ.get('CAMOVR') else c;apply(p,t,fr);setcam(c)
+    if os.environ.get('DBG'):
+        bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();o=CO.matrix_world.translation;d_=(TGT.matrix_world.translation-o).normalized();h=sc.ray_cast(dg,o,d_);print('RAY',h[4].name,h[4].parent.name if h[4].parent else None,tuple(round(x,3) for x in h[4].matrix_world.translation),tuple(round(x,3) for x in h[4].dimensions),round((h[1]-o).length,3),'cam',tuple(round(x,3) for x in o),'par',{k:round(v,3) for k,v in p.items() if k in('pd','shell','tshell','pflip')},flush=True)
+    sc.render.filepath=path;bpy.ops.render.render(write_still=True)
 shots=TL.build();t0=time.time()
 if MODE=='key':
     only=[int(x) for x in A[1].split(',')] if A[1]!='all' else None;n=0
