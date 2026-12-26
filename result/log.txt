@@ -1,0 +1,5 @@
+  W=bpy.data.worlds.new('w');sc.world=W;W.use_nodes=True
+  M=bpy.data.materials.new('m');M.use_nodes=True;n=M.node_tree.nodes;b=n['Principled BSDF'];b.inputs['Base Color'].default_value=c;b.inputs['Roughness'].default_value=r;b.inputs['Metallic'].default_value=m
+00:52.146  render           | Saved: '/home/runner/work/nfc-render/nfc-render/result/bl_13.png'
+shot 13 44
+Info: Saved copy as "nfc_scene.blend"
