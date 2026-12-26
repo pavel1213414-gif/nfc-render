@@ -18,9 +18,13 @@ jobs:
           python3 - <<'PY'
           import json,os
           j=json.load(open('job.json'))
-          items=j['items']; n=min(j.get('chunks',3),len(items))
-          ch=[items[i::n] for i in range(n)]
-          m={'include':[{'idx':i,'items':','.join(map(str,c))} for i,c in enumerate(ch)]}
+          if j.get('mode')=='frames':
+              a,b=j['range'];n=j['chunks'];st=-(-(b-a)//n)
+              m={'include':[{'idx':i,'items':f"{a+i*st}:{min(b,a+(i+1)*st)}"} for i in range(n) if a+i*st<b]}
+          else:
+              items=j['items']; n=min(j.get('chunks',3),len(items))
+              ch=[items[i::n] for i in range(n)]
+              m={'include':[{'idx':i,'items':','.join(map(str,c))} for i,c in enumerate(ch)]}
           o=open(os.environ['GITHUB_OUTPUT'],'a')
           o.write('matrix='+json.dumps(m)+'\n'); o.write('name='+j['name']+'\n')
           PY
@@ -41,7 +45,9 @@ jobs:
           python3 -c "import json;j=json.load(open('job.json'));print(j['samples'],j['res'],j.get('mode','shots'))" > p.txt
           read S R MODE < p.txt
           mkdir -p result
-          OUT=$PWD/result python3 nfc_bl.py -- ${{ matrix.items }} $S $R 2>&1 | grep -v Warning | tail -40 | tee result/log.txt
+          if [ "$MODE" = "key" ]; then OUT=$PWD/result python3 nfc_anim.py -- key ${{ matrix.items }} $S $R 2>&1 | grep -E "^key|Error|Traceback" | tee result/log.txt;
+          elif [ "$MODE" = "frames" ]; then OUT=$PWD/result python3 nfc_anim.py -- frames ${{ matrix.items }} $S $R 8 2>&1 | grep -E "^frame|Error|Traceback" | tee result/log.txt;
+          else OUT=$PWD/result python3 nfc_bl.py -- ${{ matrix.items }} $S $R 2>&1 | grep -v Warning | tail -40 | tee result/log.txt; fi
           rm -f result/*.blend
       - name: publish
         run: |
