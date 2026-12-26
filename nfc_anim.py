@@ -180,7 +180,7 @@ def apply(p,t,fr):
 def setcam(c):
     tx,ty,tz,d,az,el,lens=c;az=math.radians(az);el=math.radians(el)
     CO.location=(tx+d*math.sin(az)*math.cos(el),ty-d*math.cos(az)*math.cos(el),tz+d*math.sin(el));TGT.location=(tx,ty,tz)
-    cam.lens=lens;cam.dof.focus_distance=d;cam.dof.aperture_fstop=1.8 if lens>=85 else (2.6 if lens>=60 else 4.0)
+    cam.lens=lens;cam.dof.focus_distance=d;cam.dof.aperture_fstop=(8.0 if d<.25 else (5.0 if d<.6 else 3.2))
 def draw(shots,sh,u,t,fr,path):
     p=TL.params(sh,u);c,_=TL.camera(sh,u);c=eval(os.environ['CAMOVR']) if os.environ.get('CAMOVR') else c;apply(p,t,fr);setcam(c)
     if os.environ.get('DBG'):
