@@ -1,1 +1,1 @@
-{"name": "gbt", "mode": "gb", "range": [72, 78], "chunks": 2, "samples": 36, "res": "720x1280"}
+{"name": "gbf", "mode": "gb", "range": [0, 1440], "chunks": 20, "samples": 30, "res": "720x1280"}
