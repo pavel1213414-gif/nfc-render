@@ -18,7 +18,7 @@ jobs:
           python3 - <<'PY'
           import json,os
           j=json.load(open('job.json'))
-          if j.get('mode')=='frames':
+          if j.get('mode') in ('frames','gb'):
               a,b=j['range'];n=j['chunks'];st=-(-(b-a)//n)
               m={'include':[{'idx':i,'items':f"{a+i*st}:{min(b,a+(i+1)*st)}"} for i in range(n) if a+i*st<b]}
           else:
@@ -46,6 +46,7 @@ jobs:
           read S R MODE < p.txt
           mkdir -p result
           if [ "$MODE" = "key" ]; then OUT=$PWD/result python3 nfc_anim.py -- key ${{ matrix.items }} $S $R 2>&1 | grep -E "^key|Error|Traceback" | tee result/log.txt;
+          elif [ "$MODE" = "gb" ]; then OUT=$PWD/result ASSETS=$PWD/assets python3 gb_anim.py -- ${{ matrix.items }} $S $R 2>&1 | grep -E "^frame|Error|Traceback" | tee result/log.txt;
           elif [ "$MODE" = "frames" ]; then OUT=$PWD/result python3 nfc_anim.py -- frames ${{ matrix.items }} $S $R 8 2>&1 | grep -E "^frame|Error|Traceback" | tee result/log.txt;
           else OUT=$PWD/result python3 nfc_bl.py -- ${{ matrix.items }} $S $R 2>&1 | grep -v Warning | tail -40 | tee result/log.txt; fi
           rm -f result/*.blend
